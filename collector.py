@@ -84,4 +84,5 @@ class Collector(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     print(f'[collector] {HOST}:{PORT} | TG: {"on" if TELEGRAM_TOK else "off"}', flush=True)
+    print(f'[debug] TOK_len={len(TELEGRAM_TOK)} UID={TELEGRAM_UID!r} KEYS={[k for k in os.environ if "TELEGRAM" in k.upper()]}', flush=True)
     ThreadingHTTPServer((HOST, PORT), Collector).serve_forever()
