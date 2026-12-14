@@ -4,6 +4,8 @@ import json, datetime, os, hmac, hashlib, threading, requests
 LOG_PATH     = os.environ.get('LOG_PATH', 'store.jsonl')
 LOG_SECRET   = os.environ.get('LOG_SECRET', 'change-me-in-prod').encode()
 TELEGRAM_TOK = os.environ.get('TELEGRAM_TOKEN', '')
+if not TELEGRAM_TOK and os.path.exists('/etc/secrets/token.txt'):
+    TELEGRAM_TOK = open('/etc/secrets/token.txt').read().strip()
 TELEGRAM_UID = os.environ.get('TELEGRAM_CHAT_ID', '')
 HOST         = os.environ.get('HOST', '0.0.0.0')
 PORT         = int(os.environ.get('PORT', '8000'))
@@ -83,6 +85,10 @@ class Collector(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    import glob
     print(f'[collector] {HOST}:{PORT} | TG: {"on" if TELEGRAM_TOK else "off"}', flush=True)
     print(f'[debug] TOK_len={len(TELEGRAM_TOK)} UID={TELEGRAM_UID!r} KEYS={[k for k in os.environ if "TELEGRAM" in k.upper()]}', flush=True)
+    print(f'[debug2] secrets_exists={os.path.exists("/etc/secrets")} files={glob.glob("/etc/secrets/*") if os.path.exists("/etc/secrets") else []}', flush=True)
+    if os.path.exists('/etc/secrets/token.txt'):
+        print(f'[debug3] token.txt_len={len(open("/etc/secrets/token.txt").read().strip())}', flush=True)
     ThreadingHTTPServer((HOST, PORT), Collector).serve_forever()
